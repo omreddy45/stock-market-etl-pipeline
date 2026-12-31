@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px #00000010;
+        }
+
+        h1 {
+            color: #1e293b;
+        }
+
+        select,
+        button {
+            padding: 10px 15px;
+            font-size: 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #1e293b;
+            color: white;
+        }
+
+        tr:hover {
+            background: #f1f5f9;
+        }
+
+        .positive {
+            color: green;
+        }
+
+        .negative {
+            color: red;
+        }
+
+        #status {
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Indian Stock Market Dashboard</h1>
+
+        <label for="symbol">Select Stock:</label>
+
+        <select id="symbol">
+            <option value="RELIANCE.BSE">Reliance</option>
+            <option value="TCS.BSE">TCS</option>
+            <option value="INFY.BSE">Infosys</option>
+            <option value="SBIN.BSE">State Bank of India</option>
+            <option value="HDFCBANK.BSE">HDFC Bank</option>
+        </select>
+
+        <button onclick="fetchStockData()">Show Data</button>
+
+        <p id="status"></p>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Symbol</th>
+                        <th>Open (₹)</th>
+                        <th>High (₹)</th>
+                        <th>Low (₹)</th>
+                        <th>Close (₹)</th>
+                        <th>Volume</th>
+                        <th>Change (%)</th>
+                    </tr>
+                </thead>
+
+                <tbody id="stockTable"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+
+        const API_URL = "http://localhost:8000";
+
+        async function fetchStockData() {
+
+            const symbol = document.getElementById("symbol").value;
+            const table = document.getElementById("stockTable");
+            const status = document.getElementById("status");
+
+            table.innerHTML = "";
+            status.textContent = "Loading stock data...";
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/stocks/${encodeURIComponent(symbol)}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch stock data");
+                }
+
+                const data = await response.json();
+
+                if (data.length === 0) {
+                    status.textContent = "No records found.";
+                    return;
+                }
+
+                data.forEach(stock => {
+
+                    const change = stock.open !== null && Number(stock.open) !== 0
+                        ? ((stock.close - stock.open) / stock.open * 100)
+                        : null;
+
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        stock.date,
+                        stock.symbol,
+                        Number(stock.open).toFixed(2),
+                        Number(stock.high).toFixed(2),
+                        Number(stock.low).toFixed(2),
+                        Number(stock.close).toFixed(2),
+                        Number(stock.volume).toLocaleString("en-IN"),
+                        change === null ? "N/A" : change.toFixed(2) + "%"
+                    ];
+
+                    values.forEach((value, index) => {
+                        const cell = document.createElement("td");
+                        cell.textContent = value;
+
+                        if (index === 7 && change !== null) {
+                            cell.className = change >= 0
+                                ? "positive" : "negative";
+                        }
+
+                        row.appendChild(cell);
+                    });
+
+                    table.appendChild(row);
+
+                });
+
+                status.textContent = `${data.length} records found`;
+
+            } catch (error) {
+                status.textContent = error.message;
+            }
+        }
+
+        document.getElementById("symbol")
+            .addEventListener("change", fetchStockData);
+
+        fetchStockData();
+
+    </script>
+
+</body>
+
+</html>
